@@ -1,0 +1,19 @@
+flowchart TD
+    User(["Pet owner"]) -->|"adds pets, tasks, available time"| UI["Streamlit UI (app.py) / CLI (main.py)"]
+    UI --> Agent["PlannerAgent (planner_agent.py)"]
+    Scheduler["Scheduler tools (pawpal_system.py)"] --> Agent
+
+    subgraph Loop["Agentic loop: plan → check → fix"]
+        Plan["PLAN: draft day's tasks, priority-first"] --> Check{"CHECK: any conflicts?"}
+        Check -->|"yes"| Fix["FIX: move lower-priority task later"]
+        Fix --> Check
+        Check -->|"no"| Result["Validated plan + confidence + log"]
+    end
+
+    Agent --> Plan
+    Result --> UI
+    UI -->|"shows plan, confidence, reasoning"| User
+
+    Tests["pytest suite (tests/)"] -.->|"verifies behavior"| Agent
+    Tests -.->|"verifies behavior"| Scheduler
+    Reviewer(["You / peer reviewer"]) -.->|"reviews AI output"| Result
