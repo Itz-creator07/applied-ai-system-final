@@ -9,6 +9,7 @@ Run with:  python main.py
 from datetime import datetime, timedelta
 
 from pawpal_system import Owner, Pet, Priority, Scheduler, Task, TaskType
+from planner_agent import PlannerAgent
 
 
 def _today_at(hour: int, minute: int = 0) -> datetime:
@@ -53,6 +54,28 @@ def build_demo() -> tuple[Owner, Scheduler]:
     return owner, scheduler
 
 
+def demo_agent() -> None:
+    """Demonstrate the agentic planner: plan the day, check it, and fix it."""
+    owner, scheduler = build_demo()
+    agent = PlannerAgent(scheduler)
+
+    print("\n" + "=" * 52)
+    print("AGENTIC PLANNER (PlannerAgent.make_plan)")
+    print("=" * 52)
+
+    report = agent.make_plan(datetime.now())
+
+    print("\nAgent's reasoning log (plan -> check -> fix):")
+    for line in report["log"]:
+        print(f"  {line}")
+
+    print("\nFinal validated plan:")
+    for task in report["plan"]:
+        print(f"  {task}")
+
+    print(f"\nAgent confidence: {report['confidence']}")
+
+
 def main() -> None:
     """Build demo data and exercise the scheduler's smart features."""
     owner, scheduler = build_demo()
@@ -86,6 +109,9 @@ def main() -> None:
     print("\nRemaining incomplete tasks (Scheduler.filter_by_status):")
     for task in scheduler.filter_by_status(completed=False):
         print(f"  {task}")
+
+    # Run the agentic planner demo at the end.
+    demo_agent()
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import streamlit as st
 
 from pawpal_system import Owner, Pet, Priority, Scheduler, Task, TaskType
+from planner_agent import PlannerAgent
 
 st.set_page_config(page_title="PawPal+", page_icon="🐾", layout="centered")
 
@@ -126,3 +127,36 @@ if st.button("Generate schedule"):
         ]
         st.success(f"Planned {len(rows)} task(s) for today.")
         st.table(rows)
+
+
+st.divider()
+
+# --- AI agent: smart plan ----------------------------------------------------
+st.subheader("🤖 Smart Plan (AI Agent)")
+st.caption(
+    "The PlannerAgent drafts a plan, checks its own work for conflicts, "
+    "and fixes them - then reports its confidence."
+)
+
+if st.button("Generate smart plan"):
+    agent = PlannerAgent(scheduler)
+    report = agent.make_plan(datetime.now())
+
+    st.metric("Agent confidence", f"{report['confidence']:.0%}")
+
+    if report["plan"]:
+        st.table([
+            {
+                "Time": t.time_label(),
+                "Pet": t.pet.name if t.pet else "-",
+                "Task": t.title,
+                "Duration (min)": int(t.duration.total_seconds() // 60),
+                "Priority": t.priority.name.lower(),
+            }
+            for t in report["plan"]
+        ])
+    else:
+        st.info("No tasks scheduled for today yet.")
+
+    with st.expander("See the agent's reasoning (plan -> check -> fix)"):
+        st.code("\n".join(report["log"]), language="text")
