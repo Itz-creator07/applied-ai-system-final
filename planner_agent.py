@@ -5,7 +5,7 @@ The PlannerAgent plans a day, checks its own work, and fixes problems.
 
 from datetime import timedelta
 
-from pawpal_system import Scheduler
+from pawpal_system import Scheduler, TaskType 
 
 
 class PlannerAgent:
@@ -73,7 +73,7 @@ class PlannerAgent:
                 seen_times[task.due_date] = task
         return None
 
-    def make_plan(self, date):
+    def make_plan(self, date, available_time=None):
         """Agentic loop: PLAN, then CHECK and FIX until the plan is clean.
 
         Returns a report with the final plan, a log of what the agent did,
@@ -82,6 +82,13 @@ class PlannerAgent:
         plan = self.plan_day(date)
         log = [f"Drafted {len(plan)} task(s)."]
         fixes = 0
+
+        # If the owner gave a time budget, trim the plan to fit it first.
+        if available_time is not None:
+            for message in self.trim_to_budget(plan, available_time):
+                log.append(message)
+                fixes += 1
+
 
         # Try up to 5 rounds of checking and fixing.
         for attempt in range(5):
@@ -99,3 +106,25 @@ class PlannerAgent:
         confidence = round(max(0.0, 1.0 - 0.1 * fixes), 2)
 
         return {"plan": plan, "log": log, "confidence": confidence}
+
+
+    def trim_to_budget(self, plan, available_time):
+        """Drop low-priority tasks until the plan fits the available time.
+
+        Medication is protected and is never dropped, even if that means
+        staying over budget. Returns messages describing what it dropped.
+        """
+        messages = []
+
+        while sum((t.duration for t in plan), timedelta()) > available_time:
+            # Everything except medication may be dropped.
+            droppable = [t for t in plan if t.task_type != TaskType.MEDICATION]
+            if not droppable:
+                messages.append("Over budget, but only medication remains - keeping it.")
+                break
+            droppable.sort(key=lambda t: t.priority.value)  # lowest priority first
+            victim = droppable[0]
+            plan.remove(victim)
+            messages.append(f"Dropped '{victim.title}' to fit the available time.")
+
+        return messages

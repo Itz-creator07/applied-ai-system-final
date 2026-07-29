@@ -1,40 +1,58 @@
 # AI Interactions Log
 
-> **Stretch features only.** Only fill in the sections that apply to stretch features you attempted. If you did not attempt a stretch feature, leave its section blank or delete it. This file is not required for the core project.
+This file documents the multi-step reasoning of the PawPal+ **PlannerAgent** —
+the agentic-workflow feature. The agent plans a day, trims it to the owner's
+available time, then checks and fixes scheduling conflicts. Its intermediate
+reasoning trace is captured below.
 
----
+## The PlannerAgent's decision chain
 
-## Agent Workflow (SF7)
+The agent reasons in several steps, using the `Scheduler` as a tool:
 
-> Document your experience using an AI agent (e.g., Cursor Agent, Claude, Copilot) to make multi-step changes autonomously.
+1. **PLAN** — draft the day's unfinished tasks, highest priority first.
+2. **TRIM to budget** — if the owner has limited time, drop the lowest-priority
+   tasks until the plan fits. Medication is a protected guardrail and is never
+   dropped, even if that means staying over budget.
+3. **CHECK** — look for scheduling conflicts (two tasks at the same time).
+4. **FIX** — move the lower-priority task of a clash to a later slot, then
+   re-check in a loop until the plan is clean.
+5. **REPORT** — return the final plan, a confidence score, and the trace below.
 
-**What task did you give the agent?**
+## Example reasoning trace
 
-<!-- Describe the goal you asked the agent to accomplish -->
+**Input:** the demo owner's four tasks (60 minutes of care in total) with only a
+**40-minute** time budget.
 
-**What did the agent do?**
+```
+python -c "from datetime import datetime, timedelta; from main import build_demo; from planner_agent import PlannerAgent; o, s = build_demo(); a = PlannerAgent(s); r = a.make_plan(datetime.now(), available_time=timedelta(minutes=40)); print(r['log']); print(r['confidence'])"
+```
 
-<!-- List the steps the agent took (files edited, commands run, etc.) -->
+**Agent's intermediate reasoning trace (the multi-step decision chain):**
 
-**What did you have to verify or fix manually?**
+```text
+Drafted 4 task(s).
+Dropped 'Litter cleanup' to fit the available time.
+Dropped 'Evening walk' to fit the available time.
+Checked the plan - no conflicts remain.
+```
 
-<!-- Describe anything the agent got wrong or that required human review -->
+**Final plan (confidence 0.8):**
 
----
+```text
+08:00  Morning feeding (10 min) [priority: high] [todo]
+12:00  Midday meds (5 min) [priority: high] [todo]
+```
 
-## Prompt Comparison (SF11)
+## What this demonstrates
 
-> Compare two different prompts (or two different models) on the same task.
+The agent made a genuine multi-step decision, not a single lookup:
 
-| | Option A | Option B |
-|-|----------|----------|
-| **Model / tool used** | | |
-| **Prompt** | | |
-| **Response summary** | | |
-| **What was useful** | | |
-| **Problems noticed** | | |
-| **Decision** | | |
+- It recognized the day (60 min) did not fit the budget (40 min).
+- It dropped the **two lowest-priority** tasks (Litter cleanup, Evening walk).
+- It **kept "Midday meds"** because medication is a protected guardrail — even
+  though dropping it would have freed time.
+- It reported a **lower confidence (0.8)** to signal that it had to make
+  compromises, giving the owner an honest trust signal.
 
-**Which approach did you use in your final implementation and why?**
-
-<!-- Your conclusion -->
+The same reasoning drives both the CLI (`python main.py`) and the "Smart Plan"
+button in the Streamlit UI (`app.py`).
