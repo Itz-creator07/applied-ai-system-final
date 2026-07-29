@@ -23,10 +23,11 @@ This capstone extends my **Module 2 project, PawPal+** — an object-oriented pe
 The AI feature is an **agentic workflow** — an agent that can *plan, act, and check its own work* (`planner_agent.py`):
 
 1. **PLAN** — draft the day's unfinished tasks, highest priority first.
-2. **CHECK** — inspect the draft for conflicts (two tasks booked at the same time).
-3. **FIX** — move the *lower-priority* task 15 minutes later to resolve the clash.
-4. **Repeat** — re-check and re-fix in a loop until the plan is clean (capped so it can never loop forever).
-5. **Report** — return the final plan, a step-by-step reasoning log, and a **confidence score** (1.0 for a clean plan, minus 0.1 for each fix it had to make).
+2. **TRIM to budget** — if the owner has limited time, drop the lowest-priority tasks until the plan fits. Medication is a protected guardrail and is never dropped.
+3. **CHECK** — inspect the draft for conflicts (two tasks booked at the same time).
+4. **FIX** — move the *lower-priority* task 15 minutes later to resolve the clash.
+5. **Repeat** — re-check and re-fix in a loop until the plan is clean (capped so it can never loop forever).
+6. **Report** — return the final plan, a step-by-step reasoning log, and a **confidence score** (1.0 for a clean plan, minus 0.1 for each fix it had to make).
 
 The feature is **fully integrated**: the same agent drives both the CLI demo (`main.py`) and the "🤖 Smart Plan" button in the Streamlit UI (`app.py`).
 
@@ -142,7 +143,26 @@ All **12 automated tests pass** (`python -m pytest`): 8 cover the scheduler logi
 - A plan that required a fix scores below 1.0.
 - A day with no tasks returns an empty plan with full confidence.
 
-**What worked:** the plan → check → fix loop reliably resolves same-time conflicts and keeps the higher-priority task in place. **What I'd add next:** overlapping-duration conflict detection and a stricter guardrail around medication tasks.
+**What worked:** the plan → trim → check → fix loop reliably resolves same-time conflicts, keeps the higher-priority task in place, and never drops medication. **What I'd add next:** overlapping-duration conflict detection (not just exact-time clashes).
+
+### Evaluation harness (`python evaluate.py`)
+
+Beyond the unit tests, an evaluation harness runs the agent on four end-to-end scenarios and prints a reliability scoreboard:
+
+```text
+PawPal+ Agent Evaluation
+=============================================
+Scenario              Confidence  Result
+---------------------------------------------
+Clean day             1.0         PASS
+Conflict resolved     0.9         PASS
+Fits time budget      0.9         PASS
+Medication kept       0.9         PASS
+---------------------------------------------
+4/4 scenarios passed.
+```
+
+All four scenarios pass — the agent produces a clean plan, resolves a conflict, trims an over-budget day to fit, and never drops medication.
 
 ---
 
